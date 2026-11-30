@@ -101,7 +101,7 @@ async function launchAnnotationEditor(file,out){
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
   const annotations=[];
-  let pageNumber=1,mode='text',viewport=null,active=null;
+  let pageNumber=1,mode='text',viewport=null,active=null,nextAnnotationId=1;
   let selectedAnnotation=null,interaction=null;
   let stampImage=null,stampData=null,stampKind='image';
   let signatureDrawing=false,signatureHasInk=false;
@@ -123,6 +123,7 @@ async function launchAnnotationEditor(file,out){
         '<canvas id="annSignaturePad" width="600" height="170" aria-label="Draw signature here"></canvas>'+
         '<div class="signature-actions"><button class="btn glass" id="annSignatureClear" type="button">Clear pad</button><button class="btn primary" id="annSignatureUse" type="button">Use signature</button></div>'+
       '</section>'+
+      '<section class="annotation-layers" aria-label="Annotation layers"><div class="annotation-layers-head"><strong>Layers</strong><span id="annLayerCount">0 items</span></div><div class="annotation-layer-list" id="annLayers" aria-live="polite"><p class="annotation-layer-empty">No annotations yet.</p></div></section>'+
       '<p class="annotation-help">Select: click a mark to select it, drag to move, or drag its blue corner to resize. Use Delete selected to remove one mark. Text: click to place; Highlight and Draw: drag on the page. Image/signature: choose it, then click the page.</p>'+
       '<div class="annotation-stage" id="annStage"><canvas id="annPageCanvas"></canvas><canvas id="annOverlay" aria-label="PDF annotation surface"></canvas></div>'+
       '<div class="annotation-footer"><span id="annStatus" aria-live="polite">Page 1 of '+pdf.numPages+'</span><div><button class="btn glass" id="annUndo" type="button">Undo</button><button class="btn glass" id="annDelete" type="button" disabled>Delete selected</button><button class="btn glass" id="annClear" type="button">Clear this page</button><button class="btn primary" id="annSave" type="button">Download annotated PDF</button></div></div>'+
@@ -143,6 +144,8 @@ async function launchAnnotationEditor(file,out){
   const stage=out.querySelector('#annStage');
   const status=out.querySelector('#annStatus');
   const deleteButton=out.querySelector('#annDelete');
+  const layers=out.querySelector('#annLayers');
+  const layerCount=out.querySelector('#annLayerCount');
   const ctx=overlay.getContext('2d');
   const pageCtx=pageCanvas.getContext('2d');
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -197,6 +200,80 @@ async function launchAnnotationEditor(file,out){
     }
     return {x:item.x||0,y:item.y||0,w:.04,h:.04};
   }
+  function layerName(item){
+    const names={text:'Text note',highlight:'Highlight',draw:'Drawing',image:'Image stamp',signature:'Signature'};
+    return names[item.type]||'Annotation';
+  }
+  function renderLayers(){
+    layerCount.textContent=annotations.length+' item'+(annotations.length===1?'':'s');
+    layers.replaceChildren();
+    if(!annotations.length){
+      const empty=document.createElement('p');
+      empty.className='annotation-layer-empty';
+      empty.textContent='No annotations yet. Add text, a highlight, a drawing or a stamp.';
+      layers.appendChild(empty);
+      return;
+    }
+    annotations.slice().reverse().forEach(item=>{
+      const row=document.createElement('div');
+      row.className='annotation-layer-row'+(item===selectedAnnotation?' is-selected':'');
+      const select=document.createElement('button');
+      select.type='button';
+      select.className='annotation-layer-select';
+      select.textContent=layerName(item)+' · Page '+item.page;
+      select.setAttribute('aria-pressed',String(item===selectedAnnotation));
+      select.addEventListener('click',async()=>{
+        if(pageNumber!==item.page){
+          selectedAnnotation=null;
+          interaction=null;
+          pageNumber=item.page;
+          await renderPage();
+        }
+        selectedAnnotation=item;
+        updateDeleteButton();
+        redrawOverlay();
+        renderLayers();
+        status.textContent=layerName(item)+' selected on page '+item.page+'.';
+      });
+      const visibility=document.createElement('label');
+      visibility.className='annotation-layer-visibility';
+      const toggle=document.createElement('input');
+      toggle.type='checkbox';
+      toggle.checked=item.visible!==false;
+      toggle.setAttribute('aria-label','Show '+layerName(item)+' on page '+item.page);
+      toggle.addEventListener('change',()=>{
+        item.visible=toggle.checked;
+        if(!item.visible&&selectedAnnotation===item){
+          selectedAnnotation=null;
+          interaction=null;
+          updateDeleteButton();
+        }
+        redrawOverlay();
+        renderLayers();
+        status.textContent=layerName(item)+(item.visible?' shown.':' hidden from preview and export.');
+      });
+      const visibleText=document.createElement('span');
+      visibleText.textContent='Show';
+      visibility.append(toggle,visibleText);
+      const remove=document.createElement('button');
+      remove.type='button';
+      remove.className='annotation-layer-remove';
+      remove.textContent='×';
+      remove.setAttribute('aria-label','Delete '+layerName(item)+' on page '+item.page);
+      remove.addEventListener('click',()=>{
+        const index=annotations.indexOf(item);
+        if(index>=0)annotations.splice(index,1);
+        if(selectedAnnotation===item)selectedAnnotation=null;
+        interaction=null;
+        updateDeleteButton();
+        redrawOverlay();
+        renderLayers();
+        status.textContent=layerName(item)+' deleted.';
+      });
+      row.append(select,visibility,remove);
+      layers.appendChild(row);
+    });
+  }
   function updateDeleteButton(){
     deleteButton.disabled=!selectedAnnotation||selectedAnnotation.page!==pageNumber;
   }
@@ -233,14 +310,14 @@ async function launchAnnotationEditor(file,out){
   function hitTest(p){
     for(let i=annotations.length-1;i>=0;i--){
       const item=annotations[i];
-      if(item.page!==pageNumber)continue;
+      if(item.page!==pageNumber||item.visible===false)continue;
       const b=boundsFor(item),pad=.012;
       if(p.x>=b.x-pad&&p.x<=b.x+b.w+pad&&p.y>=b.y-pad&&p.y<=b.y+b.h+pad)return item;
     }
     return null;
   }
   function drawSelection(){
-    if(!selectedAnnotation||selectedAnnotation.page!==pageNumber)return;
+    if(!selectedAnnotation||selectedAnnotation.page!==pageNumber||selectedAnnotation.visible===false)return;
     const b=boundsFor(selectedAnnotation),x=b.x*overlay.width,y=b.y*overlay.height,w=b.w*overlay.width,h=b.h*overlay.height;
     ctx.save();
     ctx.strokeStyle='#5578ff';
@@ -256,6 +333,7 @@ async function launchAnnotationEditor(file,out){
     ctx.restore();
   }
   function drawItem(context,item,width,height,scale){
+    if(item.visible===false)return;
     context.save();
     if(item.type==='text'){
       context.fillStyle=item.color;
@@ -294,7 +372,7 @@ async function launchAnnotationEditor(file,out){
   function redrawOverlay(){
     ctx.clearRect(0,0,overlay.width,overlay.height);
     const scale=viewport?viewport.scale:1;
-    annotations.filter(item=>item.page===pageNumber).forEach(item=>drawItem(ctx,item,overlay.width,overlay.height,scale));
+    annotations.filter(item=>item.page===pageNumber&&item.visible!==false).forEach(item=>drawItem(ctx,item,overlay.width,overlay.height,scale));
     if(active)drawItem(ctx,active,overlay.width,overlay.height,scale);
     drawSelection();
   }
@@ -317,6 +395,7 @@ async function launchAnnotationEditor(file,out){
     prev.disabled=pageNumber<=1;
     next.disabled=pageNumber>=pdf.numPages;
     status.textContent='Page '+pageNumber+' of '+pdf.numPages+' · '+annotations.filter(item=>item.page===pageNumber).length+' annotation(s)';
+    renderLayers();
   }
   function changePage(value){
     const target=clamp(Number(value)||1,1,pdf.numPages);
@@ -331,7 +410,7 @@ async function launchAnnotationEditor(file,out){
   prev.addEventListener('click',()=>changePage(pageNumber-1));
   next.addEventListener('click',()=>changePage(pageNumber+1));
   modeInput.insertAdjacentHTML('beforeend','<option value="image">Place image / signature</option>');
-  modeInput.addEventListener('change',()=>{mode=modeInput.value;overlay.style.cursor=mode==='text'?'text':mode==='image'?'copy':mode==='select'?'move':'crosshair';if(mode!=='select'){selectedAnnotation=null;updateDeleteButton();redrawOverlay();}status.textContent=mode==='select'?'Select a mark to move, resize or delete it.':'Tool: '+mode+'.';});
+  modeInput.addEventListener('change',()=>{mode=modeInput.value;overlay.style.cursor=mode==='text'?'text':mode==='image'?'copy':mode==='select'?'move':'crosshair';if(mode!=='select'){selectedAnnotation=null;updateDeleteButton();redrawOverlay();}renderLayers();status.textContent=mode==='select'?'Select a mark to move, resize or delete it.':'Tool: '+mode+'.';});
   function padPoint(event){
     const rect=signaturePad.getBoundingClientRect();
     return {x:(event.clientX-rect.left)*signaturePad.width/rect.width,y:(event.clientY-rect.top)*signaturePad.height/rect.height};
@@ -413,6 +492,7 @@ async function launchAnnotationEditor(file,out){
       selectedAnnotation=hitTest(p);
       updateDeleteButton();
       redrawOverlay();
+      renderLayers();
       if(selectedAnnotation){
         const b=boundsFor(selectedAnnotation);
         interaction={kind:'move',item:selectedAnnotation,start:p,box:b,original:JSON.parse(JSON.stringify(selectedAnnotation))};
@@ -433,16 +513,18 @@ async function launchAnnotationEditor(file,out){
       const drawHeight=(widthPct*overlay.width/aspect)/overlay.height;
       const x=clamp(p.x,0,Math.max(0,1-widthPct));
       const y=clamp(p.y,0,Math.max(0,1-drawHeight));
-      annotations.push({type:stampKind,page:pageNumber,x,y,w:widthPct,data:stampData});
+      annotations.push({id:nextAnnotationId++,visible:true,type:stampKind,page:pageNumber,x,y,w:widthPct,data:stampData});
       redrawOverlay();
+      renderLayers();
       status.textContent=(stampKind==='signature'?'Signature':'Image stamp')+' placed. Switch to Select to move or resize it.';
       return;
     }
     if(mode==='text'){
       const value=textInput.value.trim();
       if(!value){status.textContent='Type your note first, then click on the page.';return;}
-      annotations.push({type:'text',page:pageNumber,x:p.x,y:p.y,text:value,color:color(),size:size()});
+      annotations.push({id:nextAnnotationId++,visible:true,type:'text',page:pageNumber,x:p.x,y:p.y,text:value,color:color(),size:size()});
       redrawOverlay();
+      renderLayers();
       status.textContent='Text note added. Switch to Select to move or resize it.';
       return;
     }
@@ -483,12 +565,15 @@ async function launchAnnotationEditor(file,out){
     }
     if(active.type==='highlight'&&(active.w<.003||active.h<.003)){active=null;redrawOverlay();return;}
     if(active.type==='draw'&&active.points.length<2){active=null;redrawOverlay();return;}
+    active.id=nextAnnotationId++;
+    active.visible=true;
     annotations.push(active);
     active=null;
     redrawOverlay();
+    renderLayers();
     status.textContent='Annotation added. '+annotations.filter(item=>item.page===pageNumber).length+' mark(s) on this page.';
   }
-  const finishPointerAction=()=>{if(interaction){interaction=null;status.textContent='Annotation updated.';return;}finishMark();};
+  const finishPointerAction=()=>{if(interaction){interaction=null;renderLayers();status.textContent='Annotation updated.';return;}finishMark();};
   overlay.addEventListener('pointerup',finishPointerAction);
   overlay.addEventListener('pointercancel',finishPointerAction);
   out.querySelector('#annUndo').addEventListener('click',()=>{
@@ -501,6 +586,7 @@ async function launchAnnotationEditor(file,out){
     }
     updateDeleteButton();
     redrawOverlay();
+    renderLayers();
     status.textContent='Last annotation on this page removed.';
   });
   deleteButton.addEventListener('click',()=>{
@@ -512,17 +598,19 @@ async function launchAnnotationEditor(file,out){
     interaction=null;
     updateDeleteButton();
     redrawOverlay();
+    renderLayers();
     status.textContent='Selected annotation deleted.';
   });
   out.querySelector('#annClear').addEventListener('click',()=>{
     for(let i=annotations.length-1;i>=0;i--)if(annotations[i].page===pageNumber)annotations.splice(i,1);
     selectedAnnotation=null;interaction=null;updateDeleteButton();
     redrawOverlay();
+    renderLayers();
     status.textContent='Annotations cleared from this page.';
   });
   out.querySelector('#annSave').addEventListener('click',async()=>{
     const saveButton=out.querySelector('#annSave');
-    if(!annotations.length){status.textContent='Add at least one annotation before downloading.';return;}
+    if(!annotations.some(item=>item.visible!==false)){status.textContent='Show at least one annotation before downloading.';return;}
     saveButton.disabled=true;
     status.textContent='Preparing annotated PDF…';
     try{
@@ -534,7 +622,7 @@ async function launchAnnotationEditor(file,out){
       }
       const exportScale=2;
       for(let index=0;index<pages.length;index++){
-        const pageItems=annotations.filter(item=>item.page===index+1);
+        const pageItems=annotations.filter(item=>item.page===index+1&&item.visible!==false);
         if(!pageItems.length)continue;
         const sourcePage=await pdf.getPage(index+1);
         const exportViewport=sourcePage.getViewport({scale:exportScale,rotation:0});
