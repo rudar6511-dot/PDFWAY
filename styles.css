@@ -111,3 +111,12 @@
 .annotation-layer-remove{width:30px;height:30px;flex-shrink:0;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted);font-size:19px;line-height:1;cursor:pointer}
 .annotation-layer-remove:hover{border-color:#e87979;color:#e87979;background:#e8797910}
 @media(max-width:560px){.annotation-layers{padding:10px}.annotation-layer-list{max-height:190px}.annotation-layer-row{gap:5px;padding:5px}.annotation-layer-select{font-size:11px}.annotation-layer-visibility{font-size:10px}}
+
+
+/* Annotation layer stacking controls */
+.annotation-layer-order{display:flex;flex-shrink:0;gap:3px}
+.annotation-layer-order-btn{width:27px;height:27px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font-size:15px;line-height:1;cursor:pointer}
+.annotation-layer-order-btn:hover:not(:disabled){border-color:#8b83ff;color:#8b83ff;background:#8b83ff12}
+.annotation-layer-order-btn:disabled{opacity:.3;cursor:not-allowed}
+.annotation-layer-order-btn:focus-visible{outline:2px solid #8b83ff;outline-offset:2px}
+@media(max-width:560px){.annotation-layer-order{gap:2px}.annotation-layer-order-btn{width:25px;height:25px}}
