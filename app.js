@@ -204,6 +204,17 @@ async function launchAnnotationEditor(file,out){
     const names={text:'Text note',highlight:'Highlight',draw:'Drawing',image:'Image stamp',signature:'Signature'};
     return names[item.type]||'Annotation';
   }
+  function moveLayer(item,direction){
+    const samePage=annotations.map((annotation,index)=>({annotation,index})).filter(entry=>entry.annotation.page===item.page);
+    const position=samePage.findIndex(entry=>entry.annotation===item);
+    const target=samePage[position+direction];
+    if(position<0||!target)return;
+    const currentIndex=samePage[position].index;
+    [annotations[currentIndex],annotations[target.index]]=[annotations[target.index],annotations[currentIndex]];
+    redrawOverlay();
+    renderLayers();
+    status.textContent=layerName(item)+(direction>0?' brought forward.':' sent backward.');
+  }
   function renderLayers(){
     layerCount.textContent=annotations.length+' item'+(annotations.length===1?'':'s');
     layers.replaceChildren();
@@ -235,6 +246,27 @@ async function launchAnnotationEditor(file,out){
         renderLayers();
         status.textContent=layerName(item)+' selected on page '+item.page+'.';
       });
+      const pageItems=annotations.filter(annotation=>annotation.page===item.page);
+      const pagePosition=pageItems.indexOf(item);
+      const order=document.createElement('div');
+      order.className='annotation-layer-order';
+      const forward=document.createElement('button');
+      forward.type='button';
+      forward.className='annotation-layer-order-btn';
+      forward.textContent='↑';
+      forward.title='Bring forward';
+      forward.setAttribute('aria-label','Bring '+layerName(item)+' forward on page '+item.page);
+      forward.disabled=pagePosition===pageItems.length-1;
+      forward.addEventListener('click',()=>moveLayer(item,1));
+      const backward=document.createElement('button');
+      backward.type='button';
+      backward.className='annotation-layer-order-btn';
+      backward.textContent='↓';
+      backward.title='Send backward';
+      backward.setAttribute('aria-label','Send '+layerName(item)+' backward on page '+item.page);
+      backward.disabled=pagePosition===0;
+      backward.addEventListener('click',()=>moveLayer(item,-1));
+      order.append(forward,backward);
       const visibility=document.createElement('label');
       visibility.className='annotation-layer-visibility';
       const toggle=document.createElement('input');
@@ -270,7 +302,7 @@ async function launchAnnotationEditor(file,out){
         renderLayers();
         status.textContent=layerName(item)+' deleted.';
       });
-      row.append(select,visibility,remove);
+      row.append(select,order,visibility,remove);
       layers.appendChild(row);
     });
   }
