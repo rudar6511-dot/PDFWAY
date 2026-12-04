@@ -120,3 +120,9 @@
 .annotation-layer-order-btn:disabled{opacity:.3;cursor:not-allowed}
 .annotation-layer-order-btn:focus-visible{outline:2px solid #8b83ff;outline-offset:2px}
 @media(max-width:560px){.annotation-layer-order{gap:2px}.annotation-layer-order-btn{width:25px;height:25px}}
+
+/* Signed-in account profile */
+.account-profile{display:grid;gap:10px;margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.account-profile[hidden]{display:none}
+.account-profile strong{overflow-wrap:anywhere;font-size:13px;color:var(--text)}
+.account-profile .btn{width:100%}
