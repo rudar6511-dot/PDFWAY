@@ -1,4 +1,4 @@
-const CACHE_NAME='pdfway-shell-v9';
+const CACHE_NAME='pdfway-shell-v10';
 const APP_SHELL=['./','./index.html','./styles.css','./app.js','./auth.js','./supabase-config.js','./manifest.webmanifest','./icons/icon.svg'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)));
