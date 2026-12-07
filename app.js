@@ -36,8 +36,8 @@ if(fn==='watermark'){controls.insertAdjacentHTML('beforeend','<section class="wa
 async function executeTool(fn){const out=document.getElementById('result');if(!selected.length){out.textContent='Please select a file first.';return}out.textContent='Validating files…';try{
 const MAX_FILE_BYTES=100*1024*1024;
 const imageTools=fn==='imgpdf';
-const expectedCount=fn==='merge'?{min:2,max:20}:fn==='compare'?{min:2,max:2}:{min:1,max:1};
-if(selected.length<expectedCount.min||selected.length>expectedCount.max)throw Error(fn==='merge'?'Choose between 2 and 20 PDF files.':fn==='compare'?'Choose exactly 2 PDF files.':'Choose exactly 1 file for this tool.');
+const expectedCount=(fn==='merge'||fn==='imgpdf')?{min:1,max:20}:fn==='compare'?{min:2,max:2}:{min:1,max:1};
+if(selected.length<expectedCount.min||selected.length>expectedCount.max)throw Error(fn==='merge'?'Choose between 1 and 20 PDF files or images.':fn==='compare'?'Choose exactly 2 PDF files.':'Choose exactly 1 file for this tool.');
 for(const file of selected){
  if(!file||typeof file.size!=='number'||file.size===0)throw Error('One of the selected files is empty or unreadable.');
  if(file.size>MAX_FILE_BYTES)throw Error('"'+file.name+'" exceeds the 100 MB per-file limit. Choose a smaller file.');
