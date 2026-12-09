@@ -1,28 +1,44 @@
 # PDFWay
 
-PDFWay is a responsive browser-based PDF workspace starter. Core supported operations use browser libraries for local processing.
+PDFWay is a responsive, browser-based PDF workspace. Supported PDF operations run locally in the browser; this repository does not include a PDF upload/processing backend.
 
-## Live preview
-Enable GitHub Pages from repository Settings → Pages → Deploy from branch main / root. Open the repository Pages URL once enabled.
+## Run locally
 
-## Included
-- Responsive premium UI, light/dark toggle, tool search and category filtering
-- Merge PDFs, extract pages, remove page ranges, rotate, watermark, page numbering
-- Images to PDF (JPG/PNG), extract PDF text, basic DOC/CSV text export
-- PDF metadata preview
-- Honest status UI for functions that need more processing/backend support
+Serve the repository root over HTTP (for example, with a local static-file server) and open the served URL. For PWA installation and service-worker behavior, use HTTPS or localhost. Opening `index.html` directly as a `file://` URL is not a supported test environment.
 
-## Not connected yet
-- Google/OTP authentication: configure Supabase Auth and OAuth providers
-- PDF compress, crop, flatten, compare, PDF-to-images, password encryption, OCR, full Office conversion require additional implementation
-- No server/backend is included; supported tools process files in the browser
+## Current tool inventory
 
-## Security
-Do not use this demo for confidential files until you review the deployed code and third-party CDN dependencies. Local processing is intended for supported operations. No authentication backend exists in this starter.
+The interface currently lists these workflows:
 
+- **Implemented workflows in the client:** merge PDFs, extract pages, remove pages, reorder pages, rotate pages, add text watermark, add page numbers, JPG/PNG to PDF, extract text, metadata update/inspection, PDF preview, crop-box trimming, PDF annotation, and raster-based flatten/export.
+- **Available with important limitations:** PDF-to-Word is a basic text export, PDF-to-CSV is a basic text-line export, and compression offers lossless optimization or raster-based visual export. Raster export can remove selectable text and may not reduce every file.
+- **Not yet a complete implementation:** OCR, password encryption/protection, unlocking encrypted PDFs, robust PDF-to-image download workflow, and visual PDF comparison. Do not treat a visible tool card as proof that the complete workflow is production-ready.
 
-## Updated tools status
-- Fixed script handler and added crop-box trimming.
-- Password protection, OCR, full Office conversion, and account login still require further integrations.
+Tool support can change as implementation and browser testing progress. Test with copies of non-sensitive sample documents before relying on output.
 
-- Reorder pages with a validated custom page sequence (all pages must be included exactly once).
+## Authentication status
+
+The client contains a Supabase Auth integration in `auth.js` for email OTP and Google OAuth, plus account/session UI. It is **not ready to sign in until configured**:
+
+1. Set the Supabase Project URL and Publishable Key in `supabase-config.js`.
+2. Enable Email authentication and configure the email OTP template/provider in Supabase.
+3. Configure Google OAuth credentials in Supabase.
+4. Add the deployed site URL and allowed redirect URLs in Supabase Auth URL configuration.
+
+Only the Supabase publishable key belongs in browser code. Never put a service-role key or other secret in this repository. Actual OTP delivery and Google OAuth depend on the external Supabase project configuration and have not been verified by this repository alone.
+
+## Privacy and security
+
+- Supported PDF operations are intended to process files locally in the browser.
+- The app loads third-party libraries and fonts from CDNs; those dependencies make network requests. Review and pin/vendor dependencies before using the site for confidential documents.
+- OCR, if enabled in a future implementation, may download language data from its provider. Review that network behavior before using sensitive documents.
+- Avoid adding server-side file storage unless a feature truly requires it. If remote processing is introduced, disclose it clearly and delete temporary uploads promptly.
+- This is an evolving project, not a security-audited document service.
+
+## PWA
+
+The service worker caches the app shell. Third-party CDN libraries are not currently part of the local app-shell cache, so some tools may require an internet connection, especially after a fresh install or when offline.
+
+## Verification
+
+A successful JavaScript syntax check or isolated helper test does not establish that a complete PDF workflow works in a real browser. Before release, test each tool with multi-page PDFs, scanned PDFs, malformed/encrypted files, large files, and mobile viewport sizes. Confirm that downloads open correctly and that temporary object URLs, canvases, PDF.js documents, and workers are released after use.
