@@ -30,18 +30,34 @@ document.getElementById('themeToggle').onclick=()=>document.body.classList.toggl
 const modal=document.getElementById('modal');function showAccount(title){document.getElementById('modalTitle').textContent=title;modal.classList.add('show');window.pdfwayAuth?.refreshSession?.()}document.getElementById('loginBtn').onclick=()=>showAccount('Log in to PDFWay');document.getElementById('signupBtn').onclick=()=>showAccount('Create your PDFWay account');document.getElementById('menuBtn').onclick=()=>showAccount('Welcome to PDFWay');document.getElementById('closeModal').onclick=()=>modal.classList.remove('show');modal.onclick=e=>{if(e.target===modal)modal.classList.remove('show')};window.addEventListener('pdfway-auth-state',e=>{const user=e.detail?.user||null,b=document.getElementById('loginBtn'),profile=document.getElementById('accountProfile'),email=document.getElementById('profileEmail'),form=document.getElementById('accountForm'),title=document.getElementById('modalTitle'),copy=document.getElementById('modalText');if(b){b.textContent=user?'Account':'Log in';b.title=user?.email||'Log in to PDFWay';}if(profile)profile.hidden=!user;if(form)form.hidden=!!user;if(email)email.textContent=user?.email||'';if(user){if(title)title.textContent='Your PDFWay account';if(copy)copy.textContent='You are signed in. Your PDF files remain on your device for supported local tools.';}else if(title&&title.textContent==='Your PDFWay account'){title.textContent='Welcome to PDFWay';if(copy)copy.textContent='Sign in with email OTP or Google.';}});
 const picker=document.getElementById('filePicker');let selected=[];document.getElementById('uploadHero').onclick=()=>{picker.accept='.pdf';picker.multiple=false;picker.onchange=()=>{selected=[...picker.files];openTool('preview',selected)};picker.click()};
 const toolBack=document.getElementById('toolModal'),toolContent=document.getElementById('toolContent');
-const activePdfDocuments=new Set();
+// Track loading tasks immediately so closing a tool can cancel PDFs that
+// have not finished opening yet (tracking only the resolved proxy leaks races).
+const activePdfLoadingTasks=new Set();
 async function openTrackedPdf(data){
  const loadingTask=pdfjsLib.getDocument({data});
- const pdf=await loadingTask.promise;
- activePdfDocuments.add(pdf);
- return pdf;
+ activePdfLoadingTasks.add(loadingTask);
+ try{
+  const pdf=await loadingTask.promise;
+  // If the tool was closed while loading, do not hand a stale document back.
+  if(!activePdfLoadingTasks.has(loadingTask)){
+   try{await pdf.destroy();}catch(_){}
+   throw new Error('PDF loading was cancelled because the tool was closed.');
+  }
+  return pdf;
+ }catch(error){
+  activePdfLoadingTasks.delete(loadingTask);
+  throw error;
+ }
 }
 function releasePdfDocuments(){
- for(const pdf of activePdfDocuments){
-  try{const task=pdf.destroy();if(task&&typeof task.catch==='function')task.catch(()=>{});}catch(_){}
+ const tasks=[...activePdfLoadingTasks];
+ activePdfLoadingTasks.clear();
+ for(const loadingTask of tasks){
+  try{
+   const task=loadingTask.destroy();
+   if(task&&typeof task.catch==='function')task.catch(()=>{});
+  }catch(_){}
  }
- activePdfDocuments.clear();
 }
 document.getElementById('toolClose').onclick=()=>{releasePdfDocuments();toolBack.classList.remove('show')};
 toolBack.onclick=e=>{if(e.target===toolBack){releasePdfDocuments();toolBack.classList.remove('show')}};
