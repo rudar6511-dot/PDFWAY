@@ -797,7 +797,7 @@ async function launchAnnotationEditor(file,out){
   await renderPage();
 }
 
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('searchTools').focus()}if(e.key==='Escape'){modal.classList.remove('show');releasePdfDocuments();toolBack.classList.remove('show')}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('searchTools').focus()}if(e.key==='Escape'){modal.classList.remove('show');cancelActiveRun();releasePdfDocuments();toolBack.classList.remove('show')}});
 
 
 /* PDFWay PWA: install prompt, connection status and user-controlled updates */
