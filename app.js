@@ -64,8 +64,8 @@ toolBack.onclick=e=>{if(e.target===toolBack){cancelActiveRun();releasePdfDocumen
 function openTool(fn,files=[]){releasePdfDocuments();selected=files;const titles={merge:'Merge PDFs',split:'Split PDF',extract:'Extract pages',reorder:'Reorder pages',remove:'Remove pages',compress:'Compress PDF',imgpdf:'Images to PDF',pdfimg:'PDF to images',rotate:'Rotate pages',watermark:'Add watermark',pagenum:'Page numbers',text:'Extract text',ocr:'OCR scanned PDF',protect:'Password protect PDF',unlock:'Unlock PDF',meta:'PDF metadata',preview:'PDF preview',crop:'Crop PDF',compare:'Compare PDFs',word:'PDF to Word',csv:'PDF to CSV',flatten:'Flatten PDF',annotate:'Annotate PDF'};toolContent.innerHTML=`<h3>${titles[fn]||'PDF tool'}</h3><p>Select files below. Local processing is used for supported operations.</p><div class="drop-zone" id="dropZone">Drop files here or <button class="btn" id="chooseFiles">Browse files</button><div class="file-list" id="fileList">No files selected</div></div><div id="toolControls"></div><div class="actions"><button class="btn primary" id="runTool">Run tool</button><button class="btn glass" id="cancelTool" type="button" disabled>Cancel</button><button class="btn glass" id="clearFiles">Clear</button></div><div class="tool-result" id="result"></div>`;toolBack.classList.add('show');const dz=document.getElementById('dropZone');document.getElementById('chooseFiles').onclick=()=>{picker.accept=fn==='imgpdf'?'image/*':'.pdf';picker.multiple=['merge','imgpdf','compare'].includes(fn);picker.click()};picker.onchange=()=>{selected=[...picker.files];updateFileList()};dz.ondragover=e=>{e.preventDefault();dz.classList.add('drag')};dz.ondragleave=()=>dz.classList.remove('drag');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('drag');selected=[...e.dataTransfer.files];updateFileList()};function updateFileList(){document.getElementById('fileList').textContent=selected.map(f=>f.name).join(' • ')||'No files selected';}
 const controls=document.getElementById('toolControls');if(['split','extract','remove'].includes(fn))controls.innerHTML='<label>Page numbers/range (e.g. 1,3-5)</label><input id="pageRange" placeholder="1, 3-5">';if(fn==='ocr')controls.innerHTML='<label>OCR language</label><select id="ocrLang"><option value="eng">English</option><option value="hin">Hindi</option><option value="eng+hin">English + Hindi</option></select><label>Render quality</label><select id="ocrScale"><option value="1.5">Standard</option><option value="2">High</option></select><p>Scanned pages are processed in your browser. First use may download language data from the OCR provider.</p>'; if(fn==='meta')controls.innerHTML='<label>Document title</label><input id="metaTitle" placeholder="Document title"><label>Author</label><input id="metaAuthor" placeholder="Author name"><label>Subject</label><input id="metaSubject" placeholder="Document subject"><label>Keywords (comma separated)</label><input id="metaKeywords" placeholder="reports, study, notes"><p>Leave a field blank to keep its existing value. Metadata is updated locally in your browser.</p>'; if(fn==='reorder')controls.innerHTML='<label>New page order (include every page exactly once)</label><input id="pageOrder" placeholder="3,1,2,4-6"><p>Example: 3,1,2 moves page 3 first, then pages 1 and 2. Use ranges for longer documents.</p>'; if(fn==='compress')controls.innerHTML='<label>Compression method</label><select id="quality"><option value="lossless">Lossless optimize (keeps selectable text)</option><option value="balanced">Balanced visual compression (pages become images)</option><option value="small">Smaller visual export (lower image quality)</option></select><p>Lossless optimization preserves page content and may reduce file size modestly. Visual compression can reduce image-heavy PDFs, but removes selectable text and may not always make every file smaller.</p>';if(['rotate','watermark','pagenum'].includes(fn))controls.innerHTML=fn==='rotate'?'<label>Rotation</label><select id="rotation"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>':fn==='watermark'?'<label>Watermark text</label><input id="stamp" value="PDFWay" maxlength="80"><label>Watermark style</label><select id="watermarkStyle"><option value="diagonal">Diagonal center</option><option value="center">Centered</option><option value="header">Top header</option><option value="footer">Bottom footer</option><option value="tile">Repeated pattern</option></select><label>Text color</label><select id="watermarkColor"><option value="gray">Soft gray</option><option value="blue">Blue</option><option value="red">Red</option><option value="black">Black</option><option value="green">Green</option></select><label>Opacity</label><input id="watermarkOpacity" type="range" min="0.1" max="0.8" step="0.05" value="0.3"><label>Text size</label><input id="watermarkSize" type="range" min="12" max="60" step="2" value="30"><p>Choose where and how your watermark appears on every page.</p>':'<label>Numbering prefix</label><input id="prefix" value="Page ">';
 if(fn==='watermark'){controls.insertAdjacentHTML('beforeend','<section class="watermark-preview-wrap"><p><strong>Live preview</strong> <span class="muted">(approximate)</span></p><div id="watermarkPreview" style="position:relative;overflow:hidden;background:#fff;color:#263247;border:1px solid #d7dce5;border-radius:10px;width:min(100%,340px);height:230px;margin:8px auto 14px;box-shadow:0 5px 18px #00000012"><div style="padding:22px 20px;font:12px/1.7 Arial,sans-serif"><div style="font-weight:700;font-size:16px;margin-bottom:10px">Sample document</div><div style="height:6px;background:#e9edf3;border-radius:4px;width:85%;margin:8px 0"></div><div style="height:6px;background:#e9edf3;border-radius:4px;width:95%;margin:8px 0"></div><div style="height:6px;background:#e9edf3;border-radius:4px;width:72%;margin:8px 0"></div><div style="height:6px;background:#e9edf3;border-radius:4px;width:90%;margin:8px 0"></div><div style="height:6px;background:#e9edf3;border-radius:4px;width:60%;margin:8px 0"></div></div><div id="watermarkPreviewText" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;font-family:Arial,sans-serif;font-weight:700;pointer-events:none">PDFWay</div></div><small class="muted">Preview uses a sample page; the downloaded PDF applies the selected settings to every page.</small></section>');const preview=document.getElementById('watermarkPreview'),sample=document.getElementById('watermarkPreviewText');function updateWatermarkPreview(){const label=document.getElementById('stamp').value.trim()||'PDFWay',style=document.getElementById('watermarkStyle').value,colorMap={gray:'#7b8190',blue:'#1f57d1',red:'#c72832',black:'#15171b',green:'#208052'},color=colorMap[document.getElementById('watermarkColor').value]||colorMap.gray,opacity=Number(document.getElementById('watermarkOpacity').value),size=Number(document.getElementById('watermarkSize').value);sample.textContent=label;sample.style.color=color;sample.style.opacity=opacity;sample.style.fontSize=Math.max(10,size*.72)+'px';sample.style.left='50%';sample.style.top=style==='header'?'24px':style==='footer'?'auto':'50%';sample.style.bottom=style==='footer'?'16px':'auto';sample.style.transform=style==='diagonal'?'translate(-50%,-50%) rotate(-35deg)':'translate(-50%,-50%)';sample.style.whiteSpace='nowrap';if(style==='tile'){sample.style.left='-10%';sample.style.top='42%';sample.style.transform='rotate(-30deg)';sample.style.whiteSpace='normal';sample.style.width='120%';sample.style.textAlign='center';sample.style.lineHeight='3.4';sample.textContent=Array(8).fill(label).join('   ');}else{sample.style.width='auto';sample.style.textAlign='left';sample.style.lineHeight='normal';}}['stamp','watermarkStyle','watermarkColor','watermarkOpacity','watermarkSize'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',updateWatermarkPreview);el.addEventListener('change',updateWatermarkPreview)});updateWatermarkPreview();}document.getElementById('clearFiles').onclick=()=>{selected=[];picker.value='';updateFileList();document.getElementById('result').textContent=''};document.getElementById('runTool').onclick=()=>executeTool(fn);document.getElementById('cancelTool').onclick=cancelActiveRun;updateFileList();}
-let activeRun=null;
-function cancelActiveRun(){if(!activeRun)return;activeRun.cancelled=true;activeRun.controller.abort();releasePdfDocuments();const cancel=document.getElementById('cancelTool');if(cancel)cancel.disabled=true;const out=document.getElementById('result');if(out)out.textContent='Cancellation requested. Cleaning up PDF resources…';}
+let activeRun=null,activeAnnotationExport=null;
+function cancelActiveRun(){if(activeRun){activeRun.cancelled=true;activeRun.controller.abort();}if(activeAnnotationExport){activeAnnotationExport.cancelled=true;const button=document.getElementById('annCancelExport');if(button)button.disabled=true;const status=document.getElementById('annStatus');if(status)status.textContent='Annotation export cancelled. Cleaning up…';}releasePdfDocuments();const cancel=document.getElementById('cancelTool');if(cancel)cancel.disabled=true;const out=document.getElementById('result');if(out&&activeRun)out.textContent='Cancellation requested. Cleaning up PDF resources…';}
 async function executeTool(fn){if(activeRun)return;const run={controller:new AbortController(),cancelled:false};activeRun=run;const runButton=document.getElementById('runTool'),cancelButton=document.getElementById('cancelTool');if(runButton)runButton.disabled=true;if(cancelButton)cancelButton.disabled=false;try{await executeToolInternal(fn,run);}finally{if(activeRun===run)activeRun=null;if(runButton)runButton.disabled=false;if(cancelButton)cancelButton.disabled=true;}}
 async function executeToolInternal(fn,run){const out=document.getElementById('result');if(!selected.length){out.textContent='Please select a file first.';return}out.textContent='Validating files…';const checkCancelled=()=>{if(run.cancelled||run.controller.signal.aborted)throw new Error('Processing cancelled.');};const reportProgress=(label,current,total)=>{checkCancelled();const percent=total?Math.round(current/total*100):0;out.textContent=label+' · '+percent+'% ('+current+'/'+total+')';};try{checkCancelled();
 const MAX_FILE_BYTES=100*1024*1024;
@@ -183,7 +183,7 @@ async function launchAnnotationEditor(file,out){
       '<section class="annotation-layers" aria-label="Annotation layers"><div class="annotation-layers-head"><strong>Layers</strong><span id="annLayerCount">0 items</span></div><div class="annotation-layer-list" id="annLayers" aria-live="polite"><p class="annotation-layer-empty">No annotations yet.</p></div></section>'+
       '<p class="annotation-help">Select: click a mark to select it, drag to move, or drag its blue corner to resize. Use Delete selected to remove one mark. Text: click to place; Highlight and Draw: drag on the page. Image/signature: choose it, then click the page. Undo: Ctrl/Cmd+Z. Redo: Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y (when the page canvas or editor buttons are focused).</p>'+
       '<div class="annotation-stage" id="annStage" tabindex="0"><canvas id="annPageCanvas"></canvas><canvas id="annOverlay" tabindex="0" aria-label="PDF annotation surface. Use Control or Command plus Z to undo and Shift plus Z to redo."></canvas></div>'+
-      '<div class="annotation-footer"><span id="annStatus" aria-live="polite">Page 1 of '+pdf.numPages+'</span><div><button class="btn glass" id="annUndo" type="button">Undo</button><button class="btn glass" id="annRedo" type="button" disabled>Redo</button><button class="btn glass" id="annDelete" type="button" disabled>Delete selected</button><button class="btn glass" id="annClear" type="button">Clear this page</button><button class="btn primary" id="annSave" type="button">Download annotated PDF</button></div></div>'+
+      '<div class="annotation-footer"><span id="annStatus" aria-live="polite">Page 1 of '+pdf.numPages+'</span><div><button class="btn glass" id="annUndo" type="button">Undo</button><button class="btn glass" id="annRedo" type="button" disabled>Redo</button><button class="btn glass" id="annDelete" type="button" disabled>Delete selected</button><button class="btn glass" id="annClear" type="button">Clear this page</button><button class="btn glass" id="annCancelExport" type="button" disabled>Cancel export</button><button class="btn primary" id="annSave" type="button">Download annotated PDF</button></div></div>'+
       '<p class="annotation-note">Annotations are added as a transparent overlay. Existing PDF text remains intact. The selected file is processed in this browser; only the final download is created.</p>'+
     '</div>';
   const pageInput=out.querySelector('#annPage');
@@ -751,7 +751,12 @@ async function launchAnnotationEditor(file,out){
     renderLayers();
     status.textContent='Annotations cleared from this page.';
   });
+  out.querySelector('#annCancelExport').addEventListener('click',()=>{if(activeAnnotationExport){activeAnnotationExport.cancelled=true;out.querySelector('#annCancelExport').disabled=true;status.textContent='Cancellation requested…';}});
   out.querySelector('#annSave').addEventListener('click',async()=>{
+    if(activeAnnotationExport)return;
+    const exportRun={cancelled:false};activeAnnotationExport=exportRun;
+    const checkExportCancelled=()=>{if(exportRun.cancelled)throw Error('Annotation export cancelled.');};
+    const cancelButton=out.querySelector('#annCancelExport');
     const saveButton=out.querySelector('#annSave');
     if(!annotations.some(item=>item.visible!==false)){status.textContent='Show at least one annotation before downloading.';return;}
     saveButton.disabled=true;
@@ -759,12 +764,16 @@ async function launchAnnotationEditor(file,out){
     try{
       const {PDFDocument}=PDFLib;
       const output=await PDFDocument.load(await file.arrayBuffer());
+      checkExportCancelled();
       const pages=output.getPages();
       for(const item of annotations){
+        checkExportCancelled();
         if(item.type==='image'||item.type==='signature')await ensureImage(item.data);
       }
       const exportScale=2;
       for(let index=0;index<pages.length;index++){
+        checkExportCancelled();
+        status.textContent='Exporting page '+(index+1)+' of '+pages.length+'…';
         const pageItems=annotations.filter(item=>item.page===index+1&&item.visible!==false);
         if(!pageItems.length)continue;
         const sourcePage=await pdf.getPage(index+1);
@@ -775,24 +784,32 @@ async function launchAnnotationEditor(file,out){
         const exportContext=exportCanvas.getContext('2d');
         pageItems.forEach(item=>drawItem(exportContext,item,exportCanvas.width,exportCanvas.height,exportScale));
         const pngBlob=await new Promise(resolve=>exportCanvas.toBlob(resolve,'image/png'));
+        checkExportCancelled();
         if(!pngBlob)throw Error('Could not create annotation image for page '+(index+1)+'.');
         const embedded=await output.embedPng(await pngBlob.arrayBuffer());
+        checkExportCancelled();
         const targetPage=pages[index];
         const crop=targetPage.getCropBox();
         targetPage.drawImage(embedded,{x:crop.x,y:crop.y,width:crop.width,height:crop.height});
         exportCanvas.width=0;exportCanvas.height=0;
       }
+      checkExportCancelled();
       const bytes=await output.save({useObjectStreams:true});
+      checkExportCancelled();
       const blob=new Blob([bytes],{type:'application/pdf'});
       const link=document.createElement('a');
       link.href=URL.createObjectURL(blob);
+      checkExportCancelled();
       link.download='annotated-'+file.name.replace(/\.pdf$/i,'')+'.pdf';
       link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),3000);
       status.textContent='Annotated PDF downloaded. Your original file was not changed.';
     }catch(error){
-      status.textContent='Could not export annotations: '+error.message;
-    }finally{saveButton.disabled=false;}
+      status.textContent=exportRun.cancelled?'Annotation export cancelled.':'Could not export annotations: '+error.message;
+    }finally{
+      if(activeAnnotationExport===exportRun)activeAnnotationExport=null;
+      cancelButton.disabled=true;saveButton.disabled=false;
+    }
   });
   await renderPage();
 }
