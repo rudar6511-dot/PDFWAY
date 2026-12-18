@@ -42,3 +42,19 @@ The service worker caches the app shell. Third-party CDN libraries are not curre
 ## Verification
 
 A successful JavaScript syntax check or isolated helper test does not establish that a complete PDF workflow works in a real browser. Before release, test each tool with multi-page PDFs, scanned PDFs, malformed/encrypted files, large files, and mobile viewport sizes. Confirm that downloads open correctly and that temporary object URLs, canvases, PDF.js documents, and workers are released after use.
+
+
+## PDF sample gallery
+
+The homepage includes six friendly, downloadable sample PDFs: study planner, monthly budget basics, weekend travel checklist, student profile template, healthy habits guide, and science project notes. Samples are generated in the browser with PDF-Lib; no sample file is uploaded.
+
+## PDF AI Assistant setup
+
+The preview workflow includes an assistant panel that extracts selectable PDF text in the browser and sends that text plus the user's question to a Supabase Edge Function. Scanned/image-only PDFs need OCR first. The PDF itself is not uploaded.
+
+Deploy `supabase/functions/pdf-assistant/index.ts` as a Supabase Edge Function named `pdf-assistant`, then set these server-side secrets in the Supabase project:
+
+- `OPENAI_API_KEY` — your provider API key (never put this in browser code or GitHub).
+- `OPENAI_MODEL` — optional; defaults to `gpt-4.1-mini`.
+
+Also set `url` and `publishableKey` in `supabase-config.js`. The assistant will show a setup message until the function and secrets are configured. The function limits document text size and treats PDF text as untrusted input. Review your privacy notice before launch; extracted document text is sent to your configured AI provider for answering.
