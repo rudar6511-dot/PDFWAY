@@ -54,7 +54,7 @@ The preview workflow includes an assistant panel that extracts selectable PDF te
 
 Deploy `supabase/functions/pdf-assistant/index.ts` as a Supabase Edge Function named `pdf-assistant`, then set these server-side secrets in the Supabase project:
 
-- `OPENAI_API_KEY` — your provider API key (never put this in browser code or GitHub).
-- `OPENAI_MODEL` — optional; defaults to `gpt-4.1-mini`.
+- `GEMINI_API_KEY` — your Google AI Studio Gemini API key (never put this in browser code or GitHub).
+- `GEMINI_MODEL` — optional; defaults to `gemini-3.8-flash`.
 
 Also set `url` and `publishableKey` in `supabase-config.js`. The assistant will show a setup message until the function and secrets are configured. The function limits document text size and treats PDF text as untrusted input. Review your privacy notice before launch; extracted document text is sent to your configured AI provider for answering.
