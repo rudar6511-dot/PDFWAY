@@ -1,16 +1,27 @@
-const CACHE_NAME='pdfway-shell-v12';
+const CACHE_NAME='pdfway-shell-v13';
 const APP_SHELL=['./','./index.html','./styles.css','./pdfway-extras.css','./app.js','./pdfway-extras.js','./auth.js','./supabase-config.js','./manifest.webmanifest','./icons/icon.svg'];
+
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)));
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE_NAME);
+    const results=await Promise.allSettled(APP_SHELL.map(path=>cache.add(path)));
+    const failed=results
+      .map((result,index)=>result.status==='rejected'?APP_SHELL[index]:null)
+      .filter(Boolean);
+    if(failed.length) console.warn('[PDFWay] Some optional app-shell assets were not cached:',failed);
+  })());
 });
+
 self.addEventListener('message',event=>{
   if(event.data&&event.data.type==='SKIP_WAITING')self.skipWaiting();
 });
+
 self.addEventListener('activate',event=>{
   event.waitUntil(caches.keys().then(keys=>Promise.all(
     keys.filter(key=>key.startsWith('pdfway-shell-')&&key!==CACHE_NAME).map(key=>caches.delete(key))
   )).then(()=>self.clients.claim()));
 });
+
 self.addEventListener('fetch',event=>{
   const request=event.request;
   if(request.method!=='GET')return;
@@ -21,7 +32,7 @@ self.addEventListener('fetch',event=>{
     event.respondWith(fetch(request).then(response=>{
       if(response&&response.ok){
         const copy=response.clone();
-        caches.open(CACHE_NAME).then(cache=>cache.put(request,copy));
+        event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.put(request,copy)));
       }
       return response;
     }).catch(async()=>{
