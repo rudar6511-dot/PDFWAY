@@ -833,7 +833,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
   function refreshConnectionStatus(){
     if(!status)return;
     const online=navigator.onLine;
-    status.textContent=online?'● Online · Ready':'● Offline · Cached app only; some tools need internet';
+    status.textContent=online?'● Online · Some tools load libraries from the internet':'● Offline · Cached app shell; CDN-powered tools need internet';
     status.classList.toggle('is-offline',!online);
   }
   function showUpdate(){if(updateBanner)updateBanner.hidden=false;}
