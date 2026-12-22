@@ -126,3 +126,33 @@
 .account-profile[hidden]{display:none}
 .account-profile strong{overflow-wrap:anywhere;font-size:13px;color:var(--text)}
 .account-profile .btn{width:100%}
+
+
+/* Floating PDFWay AI assistant — inspired by compact laptop support widgets */
+.pdfway-ai-launcher{position:fixed;right:22px;bottom:18px;z-index:70;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 28px);padding:10px 15px 10px 10px;border:1px solid #b7c4ff66;border-radius:17px;background:linear-gradient(120deg,#c8d7ff,#b7a4ff 55%,#a8d7ff);color:#17244a;box-shadow:0 12px 34px #080d2455;cursor:pointer;font:700 13px 'DM Sans',sans-serif;transition:transform .2s,box-shadow .2s}
+.pdfway-ai-launcher:hover{transform:translateY(-3px);box-shadow:0 16px 40px #080d2470}
+.pdfway-ai-launcher[hidden],.pdfway-ai-window[hidden]{display:none!important}
+.pdfway-ai-orb{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#fff,#dceaff);border:2px solid #fff;box-shadow:0 3px 10px #354b8766;color:#3154a4;font-size:18px}
+.pdfway-ai-launcher small{display:block;margin-top:2px;font-size:10px;font-weight:600;opacity:.75}
+.pdfway-ai-spark{position:absolute;right:8px;top:-10px;color:#5dba76;font-size:19px;text-shadow:0 2px 4px #fff}
+.pdfway-ai-window{position:fixed;right:22px;bottom:82px;z-index:71;width:min(370px,calc(100vw - 28px));height:min(530px,calc(100dvh - 115px));display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--surface2);color:var(--text);box-shadow:0 24px 70px #0008;animation:pdfwayAiIn .22s ease-out}
+@keyframes pdfwayAiIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.pdfway-ai-head{display:flex;align-items:center;gap:10px;padding:14px 15px;background:linear-gradient(110deg,#667fff,#9b69f4);color:#fff}
+.pdfway-ai-head .pdfway-ai-orb{width:35px;height:35px;flex-basis:35px;font-size:16px}
+.pdfway-ai-head strong{display:block;font-size:14px}
+.pdfway-ai-head small{display:block;margin-top:2px;font-size:10px;opacity:.85}
+.pdfway-ai-head button{margin-left:auto;width:30px;height:30px;border:0;border-radius:9px;background:#ffffff20;color:white;font-size:21px;cursor:pointer}
+.pdfway-ai-chat{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain}
+.pdfway-ai-message{max-width:90%;padding:10px 12px;border-radius:13px;background:var(--surface);border:1px solid var(--line);font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.pdfway-ai-message.user{align-self:flex-end;background:#7b7cff22;border-color:#8983ff44}
+.pdfway-ai-message.bot{align-self:flex-start}
+.pdfway-ai-suggestions{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px}
+.pdfway-ai-suggestions button{border:1px solid var(--line);border-radius:18px;padding:7px 9px;background:var(--surface);color:var(--text);font:600 10px 'DM Sans',sans-serif;cursor:pointer}
+.pdfway-ai-status{padding:0 14px 8px;color:var(--muted);font-size:10px;min-height:18px}
+.pdfway-ai-form{display:flex;gap:7px;padding:10px;border-top:1px solid var(--line);background:var(--surface)}
+.pdfway-ai-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;padding:11px;background:var(--bg);color:var(--text);font:12px 'DM Sans',sans-serif;outline:none}
+.pdfway-ai-form input:focus{border-color:#9283ff}
+.pdfway-ai-form button{border:0;border-radius:11px;padding:0 14px;background:linear-gradient(110deg,#657fff,#9b65fa);color:#fff;font-weight:700;cursor:pointer}
+.pdfway-ai-form button:disabled{opacity:.55;cursor:wait}
+@media(max-width:520px){.pdfway-ai-launcher{right:12px;bottom:12px}.pdfway-ai-window{right:10px;bottom:72px;width:calc(100vw - 20px);height:min(560px,calc(100dvh - 90px))}}
+@media(prefers-reduced-motion:reduce){.pdfway-ai-window{animation:none}.pdfway-ai-launcher{transition:none}}
