@@ -1,5 +1,5 @@
-const CACHE_NAME='pdfway-shell-v13';
-const APP_SHELL=['./','./index.html','./styles.css','./pdfway-extras.css','./app.js','./pdfway-extras.js','./auth.js','./supabase-config.js','./manifest.webmanifest','./icons/icon.svg'];
+const CACHE_NAME='pdfway-shell-v14';
+const APP_SHELL=['./','./index.html','./styles.css','./pdfway-extras.css','./app.js','./pdfway-extras.js','./assistant-widget.js','./auth.js','./supabase-config.js','./manifest.webmanifest','./icons/icon.svg'];
 
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
