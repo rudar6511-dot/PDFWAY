@@ -15,7 +15,10 @@
  const chat=panel.querySelector('.pdfway-ai-chat'),status=panel.querySelector('.pdfway-ai-status'),form=panel.querySelector('form'),input=form.querySelector('input'),send=form.querySelector('button');
  const add=(text,who='bot')=>{const el=document.createElement('div');el.className='pdfway-ai-message '+who;el.textContent=text;chat.append(el);chat.scrollTop=chat.scrollHeight;return el;};
  launcher.addEventListener('click',()=>{panel.hidden=false;launcher.hidden=true;input.focus();});
- panel.querySelector('.pdfway-ai-head button').addEventListener('click',()=>{panel.hidden=true;launcher.hidden=false;launcher.focus();});
+ let activeRequest=null,requestId=0;
+ function cancelAssistantRequest(message='Request cancelled.'){requestId++;if(activeRequest){activeRequest.abort();activeRequest=null;}send.disabled=false;status.textContent=message;}
+ panel.querySelector('.pdfway-ai-head button').addEventListener('click',()=>{cancelAssistantRequest('Assistant closed. Request cancelled.');panel.hidden=true;launcher.hidden=false;launcher.focus();});
+ window.addEventListener('pdfway-document-changed',()=>cancelAssistantRequest('PDF changed. Previous request cancelled.'));
  panel.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.q;input.focus();}));
  async function getPdfText(){
   const file=window.pdfwayCurrentFile;
@@ -29,21 +32,26 @@
  form.addEventListener('submit',async e=>{
   e.preventDefault();const q=input.value.trim();if(!q)return;
   if(!config.url||!config.publishableKey){add('The AI service is not connected yet. The site owner needs to configure Supabase and the Gemini secret.');status.textContent='Setup required';return;}
+  cancelAssistantRequest('Starting a new request…');
+  const controller=new AbortController(),id=++requestId,fileAtStart=window.pdfwayCurrentFile;activeRequest=controller;
+  const isCurrent=()=>id===requestId&&!controller.signal.aborted&&fileAtStart===window.pdfwayCurrentFile;
   add(q,'user');input.value='';send.disabled=true;status.textContent='Thinking…';
   try{
    let documentText='';
-   if(window.pdfwayCurrentFile&&/\b(this pdf|this document|opened pdf|current pdf|summari[sz]e (it|this)|explain (it|this))\b/i.test(q)){
-    try{documentText=await getPdfText();}catch(_){documentText='';}
+   if(fileAtStart&&/\b(this pdf|this document|opened pdf|current pdf|summari[sz]e (it|this)|explain (it|this))\b/i.test(q)){
+    try{documentText=await getPdfText();}catch(err){if(controller.signal.aborted)throw err;documentText='';}
    }
+   if(!isCurrent())throw new DOMException('Request cancelled.','AbortError');
    const response=await fetch(config.url.replace(/\/$/,'')+'/functions/v1/pdf-assistant',{
     method:'POST',headers:{'Content-Type':'application/json','apikey':config.publishableKey,'Authorization':'Bearer '+config.publishableKey},
-    body:JSON.stringify({question:q,documentText})
+    body:JSON.stringify({question:q,documentText}),signal:controller.signal
    });
    const data=await response.json();
+   if(!isCurrent())return;
    if(!response.ok)throw new Error(data.error||'AI request failed. Please try again.');
    add(data.answer||'I could not prepare an answer. Please try again.');
    status.textContent=documentText?'Answered with the open PDF as context.':'Answered by PDFWay AI.';
-  }catch(err){add(err.message||'Could not connect to the AI service.');status.textContent='Connection issue';}
-  finally{send.disabled=false;input.focus();}
- });
+  }catch(err){if(err.name!=='AbortError'&&isCurrent()){add(err.message||'Could not connect to the AI service.');status.textContent='Connection issue';}}
+  finally{if(id===requestId){activeRequest=null;send.disabled=false;input.focus();}}
+ });;
 })();
