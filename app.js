@@ -26,7 +26,21 @@ const toolData=[
 const grid=document.getElementById('toolsGrid');let activeCat='all';
 function renderTools(){let q=document.getElementById('searchTools').value.toLowerCase();grid.innerHTML=toolData.filter(t=>(activeCat==='all'||t.c===activeCat)&&(!q||t.n.toLowerCase().includes(q)||t.d.toLowerCase().includes(q))).map(t=>`<article class="tool-card" data-fn="${t.fn}"><span class="tool-arrow">↗</span><div class="tool-icon">${t.i}</div><h3>${t.n}</h3><p>${t.d}</p></article>`).join('');grid.querySelectorAll('.tool-card').forEach(el=>el.onclick=()=>openTool(el.dataset.fn));}
 renderTools();document.getElementById('searchTools').addEventListener('input',renderTools);document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');activeCat=b.dataset.cat;renderTools()});
-document.getElementById('themeToggle').onclick=()=>document.body.classList.toggle('light');document.getElementById('year').textContent=new Date().getFullYear();
+const themeToggle=document.getElementById('themeToggle');
+function applyTheme(theme){
+ const isLight=theme==='light';
+ document.body.classList.toggle('light',isLight);
+ themeToggle?.setAttribute('aria-pressed',String(isLight));
+ themeToggle?.setAttribute('aria-label',isLight?'Switch to dark theme':'Switch to light theme');
+}
+let savedTheme=null;
+try{savedTheme=localStorage.getItem('pdfway-theme');}catch(_){}
+applyTheme(savedTheme==='light'?'light':'dark');
+themeToggle?.addEventListener('click',()=>{
+ const next=document.body.classList.contains('light')?'dark':'light';
+ applyTheme(next);
+ try{localStorage.setItem('pdfway-theme',next);}catch(_){}
+});document.getElementById('year').textContent=new Date().getFullYear();
 const modal=document.getElementById('modal');function showAccount(title){document.getElementById('modalTitle').textContent=title;modal.classList.add('show');window.pdfwayAuth?.refreshSession?.()}document.getElementById('loginBtn').onclick=()=>showAccount('Log in to PDFWay');document.getElementById('signupBtn').onclick=()=>showAccount('Create your PDFWay account');document.getElementById('menuBtn').onclick=()=>showAccount('Welcome to PDFWay');document.getElementById('closeModal').onclick=()=>modal.classList.remove('show');modal.onclick=e=>{if(e.target===modal)modal.classList.remove('show')};window.addEventListener('pdfway-auth-state',e=>{const user=e.detail?.user||null,b=document.getElementById('loginBtn'),profile=document.getElementById('accountProfile'),email=document.getElementById('profileEmail'),form=document.getElementById('accountForm'),title=document.getElementById('modalTitle'),copy=document.getElementById('modalText');if(b){b.textContent=user?'Account':'Log in';b.title=user?.email||'Log in to PDFWay';}if(profile)profile.hidden=!user;if(form)form.hidden=!!user;if(email)email.textContent=user?.email||'';if(user){if(title)title.textContent='Your PDFWay account';if(copy)copy.textContent='You are signed in. Your PDF files remain on your device for supported local tools.';}else if(title&&title.textContent==='Your PDFWay account'){title.textContent='Welcome to PDFWay';if(copy)copy.textContent='Sign in with email OTP or Google.';}});
 const picker=document.getElementById('filePicker');let selected=[];document.getElementById('uploadHero').onclick=()=>{picker.accept='.pdf';picker.multiple=false;picker.onchange=()=>{selected=[...picker.files];openTool('preview',selected)};picker.click()};
 const toolBack=document.getElementById('toolModal'),toolContent=document.getElementById('toolContent');
