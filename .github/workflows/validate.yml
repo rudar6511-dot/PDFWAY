@@ -1,0 +1,51 @@
+name: Validate PDFWay
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check assistant-widget.js
+          node --check auth.js
+          node --check pdfway-extras.js
+
+      - name: Validate manifest and matching PDF.js versions
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
+
+          const html = fs.readFileSync('index.html', 'utf8');
+          const app = fs.readFileSync('app.js', 'utf8');
+          const library = html.match(/pdf\.js\/(\d+\.\d+\.\d+)\/pdf\.min\.js/);
+          const worker = app.match(/pdf\.worker\.min\.js/);
+          const workerVersion = app.match(/cdnjs\.cloudflare\.com\/ajax\/libs\/pdf\.js\/(\d+\.\d+\.\d+)\/pdf\.worker\.min\.js/);
+
+          if (!library) throw new Error('PDF.js library CDN version not found in index.html');
+          if (!worker || !workerVersion) throw new Error('PDF.js worker CDN version not found in app.js');
+          if (library[1] !== workerVersion[1]) {
+            throw new Error(`PDF.js library/worker mismatch: ${library[1]} vs ${workerVersion[1]}`);
+          }
+
+          console.log(`Manifest valid; PDF.js library and worker both use ${library[1]}.`);
+          NODE
