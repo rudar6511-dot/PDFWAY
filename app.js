@@ -115,6 +115,19 @@ else if(fn==='meta'){doc=await load(f);const values={title:document.getElementBy
 else if(fn==='protect'){out.textContent='PDF-lib does not support password encryption in this browser workflow. No file changed.';return}
 else if(fn==='unlock'){out.textContent='Select a PDF you have permission to open. Password removal requires its password and a compatible PDF processor; this browser demo does not bypass encryption.';return}
 else if(fn==='crop'){doc=await load(f);const margin=24;doc.getPages().forEach(p=>{const s=p.getSize();p.setCropBox(margin,margin,s.width-2*margin,s.height-2*margin)});await savePdf(doc,'cropped.pdf')}else if(fn==='compress'){
+const offerCompressionDownload=(blob,name,delta)=>{
+ const downloadResult=()=>{
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=name;link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+ };
+ if(delta>0){downloadResult();return;}
+ out.textContent='No file-size reduction: the generated copy is '+(delta===0?'the same size':Math.abs(delta).toFixed(1)+'% larger')+'. Your original PDF has been kept unchanged. ';
+ const button=document.createElement('button');
+ button.type='button';button.className='btn glass';button.textContent='Download optimized copy anyway';
+ button.addEventListener('click',downloadResult,{once:true});
+ out.appendChild(button);
+};
 const preset=document.getElementById('quality').value;
 if(preset==='lossless'){
 doc=await load(f);
@@ -124,9 +137,9 @@ checkCancelled();
 await PDFDocument.load(bytes);
 checkCancelled();
 const blob=new Blob([bytes],{type:'application/pdf'});
-download(blob,'optimized-lossless.pdf');
 const delta=((f.size-blob.size)/Math.max(f.size,1))*100;
-out.textContent=`Lossless optimization complete. Original: ${(f.size/1024).toFixed(1)} KB · New: ${(blob.size/1024).toFixed(1)} KB · Size change: ${delta>=0?delta.toFixed(1)+'% smaller':Math.abs(delta).toFixed(1)+'% larger'}. Text and vector content are preserved.`;
+out.textContent=`Lossless optimization complete. Original: ${(f.size/1024).toFixed(1)} KB · New: ${(blob.size/1024).toFixed(1)} KB · Size change: ${delta>0?delta.toFixed(1)+'% smaller':delta===0?'no size change':Math.abs(delta).toFixed(1)+'% larger'}. Text and vector content are preserved.`;
+offerCompressionDownload(blob,'optimized-lossless.pdf',delta);
 return;
 }
 if(!window.pdfjsLib)throw Error('PDF rendering library did not load.');
@@ -153,9 +166,9 @@ checkCancelled();
 await PDFDocument.load(bytes);
 checkCancelled();
 const resultBlob=new Blob([bytes],{type:'application/pdf'});
-download(resultBlob,preset==='small'?'compressed-smaller.pdf':'compressed-balanced.pdf');
 const delta=((f.size-resultBlob.size)/Math.max(f.size,1))*100;
-out.textContent=`Visual compression complete. Original: ${(f.size/1024).toFixed(1)} KB · New: ${(resultBlob.size/1024).toFixed(1)} KB · Size change: ${delta>=0?delta.toFixed(1)+'% smaller':Math.abs(delta).toFixed(1)+'% larger'}. Warning: pages are now images; text selection, links, forms and accessibility structure may be lost.`;
+out.textContent=`Visual compression complete. Original: ${(f.size/1024).toFixed(1)} KB · New: ${(resultBlob.size/1024).toFixed(1)} KB · Size change: ${delta>0?delta.toFixed(1)+'% smaller':delta===0?'no size change':Math.abs(delta).toFixed(1)+'% larger'}. Warning: pages are now images; text selection, links, forms and accessibility structure may be lost.`;
+offerCompressionDownload(resultBlob,preset==='small'?'compressed-smaller.pdf':'compressed-balanced.pdf',delta);
 return;
 }
 else if(['compress','flatten','pdfimg'].includes(fn)){if(!window.pdfjsLib)throw Error('PDF rendering library did not load.');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await openTrackedPdf(await f.arrayBuffer());const scale=fn==='compress'?0.8:1.4;let rasterDoc=await PDFDocument.create();for(let n=1;n<=pdf.numPages;n++){checkCancelled();reportProgress('Rendering page '+n,n-1,pdf.numPages);const page=await pdf.getPage(n),view=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;if(fn==='pdfimg'){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='page-'+n+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}else{const imageBlob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!imageBlob)throw Error('Could not encode rendered page.');const png=await rasterDoc.embedPng(await imageBlob.arrayBuffer());const p=rasterDoc.addPage([png.width,png.height]);p.drawImage(png,{x:0,y:0,width:p.getWidth(),height:p.getHeight()})}canvas.width=0;canvas.height=0}if(fn!=='pdfimg')await savePdf(rasterDoc,fn==='compress'?'compressed-raster.pdf':'flattened-raster.pdf');out.textContent=fn==='compress'?'Raster-compressed export downloaded. Text may no longer be selectable.':fn==='flatten'?'Raster-flattened export downloaded. Text/forms are flattened into images.':'PNG page downloads should have started.'}else if(fn==='compare'){
