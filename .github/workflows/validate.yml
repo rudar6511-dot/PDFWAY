@@ -28,6 +28,9 @@ jobs:
           node --check auth.js
           node --check pdfway-extras.js
 
+      - name: Test production page selection parsers
+        run: node --test tests/page-range.test.mjs
+
       - name: Validate manifest and matching PDF.js versions
         run: |
           node --input-type=module <<'NODE'
